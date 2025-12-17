@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>黄鹤楼AI数字打卡</title>
+    <style>
+        /* 基础样式 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px 0;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        
+        /* 头部样式 */
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(90deg, #1a237e, #0d47a1, #01579b);
+            color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            font-size: 2.5rem;
+            font-weight: bold;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .header::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><path fill="rgba(255,255,255,0.1)" d="M20,20 Q50,5 80,20 T80,80 Q50,95 20,80 T20,20 Z"/></svg>');
+            background-size: 100px 100px;
+            opacity: 0.3;
+        }
+        
+        .header h1 {
+            position: relative;
+            z-index: 1;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        /* 模块样式 */
+        .module {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .module:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+        
+        .module-header {
+            background: linear-gradient(90deg, #1565c0, #0277bd);
+            color: white;
+            padding: 15px 20px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+        }
+        
+        .module-header .icon {
+            margin-right: 10px;
+            font-size: 1.5rem;
+        }
+        
+        .module-content {
+            padding: 20px;
+        }
+        
+        /* 照片轮播样式 */
+        .photo-carousel {
+            position: relative;
+            height: 300px;
+            overflow: hidden;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .carousel-slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transition: opacity 1s ease-in-out;
+        }
+        
+        .carousel-slide.active {
+            opacity: 1;
+        }
+        
+        .carousel-slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .carousel-indicators {
+            position: absolute;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+        }
+        
+        .indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        
+        .indicator.active {
+            background-color: white;
+        }
+        
+        /* 视频容器样式 */
+        .video-container {
+            position: relative;
+            width: 100%;
+            padding-bottom: 56.25%; /* 16:9 比例 */
+            height: 0;
+            overflow: hidden;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .video-container iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        
+        /* AI聊天样式 */
+        .ai-chat {
+            display: flex;
+            flex-direction: column;
+            height: 400px;
+        }
+        
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        
+        .message {
+            margin-bottom: 15px;
+            padding: 10px 15px;
+            border-radius: 18px;
+            max-width: 80%;
+            word-wrap: break-word;
+        }
+        
+        .message.ai {
+            background-color: #e3f2fd;
+            color: #0d47a1;
+            align-self: flex-start;
+        }
+        
+        .message.user {
+            background-color: #bbdefb;
+            color: #0d47a1;
+            align-self: flex-end;
+        }
+        
+        .chat-input-container {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .chat-input {
+            flex: 1;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            outline: none;
+            font-size: 14px;
+        }
+        
+        .send-button {
+            padding: 10px 20px;
+            background-color: #0d47a1;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        
+        .send-button:hover {
+            background-color: #1565c0;
+        }
+        
+        /* 推荐视频样式 */
+        .video-grid {
+            display: flex;
+            gap: 15px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+        }
+        
+        .video-card {
+            flex: 0 0 200px;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .video-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .video-card img {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+        }
+        
+        .video-card-title {
+            padding: 10px;
+            font-size: 14px;
+            color: #333;
+        }
+        
+        /* 视频播放器容器样式 */
+        .video-wrapper {
+            position: relative;
+            width: 100%;
+            padding-bottom: 56.25%; /* 16:9 比例 */
+            height: 0;
+            overflow: hidden;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            margin-top: 15px;
+        }
+        
+        .video-wrapper iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        
+        .loading-indicator {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #0d47a1;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 10px;
+        }
+        
+        .error-message {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.9);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #d32f2f;
+        }
+        
+        .retry-button {
+            margin-top: 10px;
+            padding: 8px 16px;
+            background-color: #0d47a1;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        /* 打卡样式 */
+        .check-in-container {
+            text-align: center;
+        }
+        
+        .check-in-button {
+            padding: 15px 30px;
+            background-color: #0d47a1;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.3s ease;
+            margin-bottom: 20px;
+        }
+        
+        .check-in-button:hover {
+            background-color: #1565c0;
+            transform: scale(1.05);
+        }
+        
+        .check-in-button:active {
+            transform: scale(0.95);
+        }
+        
+        .check-in-status {
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            background-color: #e8f5e9;
+            color: #2e7d32;
+            display: none;
+        }
+        
+        .check-in-records {
+            text-align: left;
+        }
+        
+        .check-in-records h3 {
+            margin-bottom: 15px;
+            color: #0d47a1;
+        }
+        
+        .record-item {
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 4px;
+            background-color: #f5f5f5;
+        }
+        
+        /* Toast提示样式 */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 24px;
+            background-color: rgba(0, 0, 0, 0.7);
+            color: white;
+            border-radius: 30px;
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .toast.show {
+            opacity: 1;
+        }
+        
+        /* 传统纹样装饰 */
+        .traditional-decoration {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        .decoration-top, .decoration-bottom {
+            position: absolute;
+            left: 0;
+            width: 100%;
+            height: 60px;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="20" viewBox="0 0 100 20"><path fill="rgba(13, 71, 161, 0.1)" d="M0,10 Q25,0 50,10 T100,10 L100,20 L0,20 Z"/></svg>');
+            background-size: 100px 20px;
+            background-repeat: repeat-x;
+        }
+        
+        .decoration-top {
+            top: 0;
+        }
+        
+        .decoration-bottom {
+            bottom: 0;
+            transform: rotate(180deg);
+        }
+        
+        /* 响应式调整 */
+        @media (max-width: 480px) {
+            .container {
+                padding: 5px;
+            }
+            
+            .module-content {
+                padding: 10px;
+            }
+            
+            .video-card {
+                flex: 0 0 150px;
+            }
+            
+            .video-card img {
+                height: 90px;
+            }
+            
+            .decoration-top, .decoration-bottom {
+                height: 40px;
+            }
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">黄鹤楼AI数字打卡</div>
+    
+    <div class="container">
+        <!-- 照片轮播模块 -->
+        <div class="module">
+            <div class="module-header">
+                <h2><span class="icon">🏯</span>黄鹤楼风采展示</h2>
+            </div>
+            <div class="module-content">
+                <div class="photo-carousel">
+                    <div class="carousel-slide active">
+                        <img src="https://img.pconline.com.cn/images/upload/upc/tx/itbbs/1911/08/c19/177766564_1573209029159_mthumb.jpg" alt="黄鹤楼全景">
+                    </div>
+                    <div class="carousel-slide">
+                        <img src="https://youimg1.c-ctrip.com/target/0105e1200087dj3ho8D01_D_10000_1200.jpg?proc=autoorient" alt="黄鹤楼夜景">
+                    </div>
+                    <div class="carousel-slide">
+                        <img src="https://pic.c-ctrip.com/vacation_v2/destination/10042/10042_5_750_360.jpg" alt="黄鹤楼春景">
+                    </div>
+                </div>
+                <div class="carousel-indicators">
+                    <div class="indicator active" data-slide="0"></div>
+                    <div class="indicator" data-slide="1"></div>
+                    <div class="indicator" data-slide="2"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 视频介绍模块 -->
+        <div class="module">
+            <div class="module-header">
+                <h2><span class="icon">🎬</span>黄鹤楼视频介绍</h2>
+            </div>
+            <div class="module-content">
+                <div class="video-container">
+                    <iframe src="https://player.bilibili.com/player.html?aid=93684439&bvid=BV1WJ411J7cR&cid=159925879&page=1&high_quality=1&danmaku=0" allowfullscreen></iframe>
+                </div>
+            </div>
+        </div>
+        
+        <!-- AI聊天模块 -->
+        <div class="module">
+            <div class="module-header">
+                <h2><span class="icon">🤖</span>黄鹤楼AI助手</h2>
+            </div>
+            <div class="module-content">
+                <div class="ai-chat">
+                    <div class="chat-messages" id="chatMessages">
+                        <div class="message ai">您好！我是黄鹤楼AI助手，有什么可以帮助您的吗？</div>
+                    </div>
+                    <div class="chat-input-container">
+                        <input type="text" class="chat-input" id="chatInput" placeholder="请输入您的问题...">
+                        <button class="send-button" id="sendButton">发送</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 推荐视频模块 -->
+        <div class="module">
+            <div class="module-header">
+                <h2><span class="icon">📹</span>推荐视频</h2>
+            </div>
+            <div class="module-content">
+                <div class="video-grid" id="videoGrid">
+                    <!-- 视频卡片将通过JavaScript动态加载 -->
+                </div>
+                <div class="video-wrapper" id="videoWrapper" style="display: none;">
+                    <div class="loading-indicator" id="loadingIndicator">
+                        <div class="spinner"></div>
+                        <div>加载中...</div>
+                    </div>
+                    <div class="error-message" id="errorMessage">
+                        <div>视频加载失败</div>
+                        <button class="retry-button" id="retryButton">重试</button>
+                    </div>
+                    <iframe id="videoPlayer" src="" allowfullscreen></iframe>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 数字打卡模块 -->
+        <div class="module">
+            <div class="module-header">
+                <h2><span class="icon">📍</span>数字打卡</h2>
+            </div>
+            <div class="module-content">
+                <div class="check-in-container">
+                    <button class="check-in-button" id="checkInButton">打卡黄鹤楼</button>
+                    <div class="check-in-status" id="checkInStatus">
+                        打卡成功！您已成功打卡黄鹤楼。
+                    </div>
+                    <div class="check-in-records">
+                        <h3>打卡记录</h3>
+                        <div id="recordsList">
+                            <div class="record-item">2023-05-20 14:30 - 首次打卡</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 传统纹样装饰 -->
+    <div class="traditional-decoration">
+        <div class="decoration-top"></div>
+        <div class="decoration-bottom"></div>
+    </div>
+    
+    <!-- Toast提示 -->
+    <div class="toast" id="toast"></div>
+    
+    <script>
+        // 照片轮播功能
+        const slides = document.querySelectorAll('.carousel-slide');
+        const indicators = document.querySelectorAll('.indicator');
+        let currentSlide = 0;
+        
+        function showSlide(index) {
+            slides.forEach(slide => slide.classList.remove('active'));
+            indicators.forEach(indicator => indicator.classList.remove('active'));
+            
+            slides[index].classList.add('active');
+            indicators[index].classList.add('active');
+            currentSlide = index;
+        }
+        
+        // 自动轮播
+        setInterval(() => {
+            currentSlide = (currentSlide + 1) % slides.length;
+            showSlide(currentSlide);
+        }, 5000);
+        
+        // 点击指示器切换
+        indicators.forEach((indicator, index) => {
+            indicator.addEventListener('click', () => {
+                showSlide(index);
+            });
+        });
+        
+        // AI聊天功能
+        const chatMessages = document.getElementById('chatMessages');
+        const chatInput = document.getElementById('chatInput');
+        const sendButton = document.getElementById('sendButton');
+        
+        function addMessage(content, isUser = false) {
+            const message = document.createElement('div');
+            message.classList.add('message');
+            message.classList.add(isUser ? 'user' : 'ai');
+            message.textContent = content;
+            chatMessages.appendChild(message);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+        
+        function sendMessage() {
+            const message = chatInput.value.trim();
+            if (message) {
+                addMessage(message, true);
+                chatInput.value = '';
+                
+                // 模拟AI回复
+                setTimeout(() => {
+                    const responses = [
+                        "黄鹤楼位于湖北省武汉市长江南岸的蛇山顶，自古有'天下江山第一楼'之美誉。",
+                        "黄鹤楼始建于三国时期，历史上多次被毁又重建，现在的黄鹤楼于1985年重建。",
+                        "黄鹤楼与岳阳楼、滕王阁并称为'江南三大名楼'，是中国古代文化的瑰宝。",
+                        "黄鹤楼高51.4米，共五层，建筑面积3219平方米，是武汉市的标志性建筑。",
+                        "黄鹤楼有许多美丽的传说，最著名的是关于仙人驾鹤西去的神话故事。"
+                    ];
+                    const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+                    addMessage(randomResponse);
+                }, 1000);
+            }
+        }
+        
+        sendButton.addEventListener('click', sendMessage);
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+        
+        // 推荐视频功能
+        const videoGrid = document.getElementById('videoGrid');
+        const videoWrapper = document.getElementById('videoWrapper');
+        const videoPlayer = document.getElementById('videoPlayer');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const errorMessage = document.getElementById('errorMessage');
+        const retryButton = document.getElementById('retryButton');
+        
+        // 推荐视频数据
+        const recommendedVideos = [
+            {
+                id: 'BV1WJ411J7cR',
+                title: '黄鹤楼全景介绍',
+                thumbnail: 'https://pic.c-ctrip.com/vacation_v2/destination/10042/10042_5_750_360.jpg'
+            },
+            {
+                id: 'BV1bE411T7qV',
+                title: '黄鹤楼历史与文化',
+                thumbnail: 'https://youimg1.c-ctrip.com/target/0105e1200087dj3ho8D01_D_10000_1200.jpg?proc=autoorient'
+            },
+            {
+                id: 'BV1xJ41187Qh',
+                title: '黄鹤楼夜景欣赏',
+                thumbnail: 'https://img.pconline.com.cn/images/upload/upc/tx/itbbs/1911/08/c19/177766564_1573209029159_mthumb.jpg'
+            },
+            {
+                id: 'BV1fJ411J7pK',
+                title: '黄鹤楼诗词赏析',
+                thumbnail: 'https://pic.c-ctrip.com/vacation_v2/destination/10042/10042_5_750_360.jpg'
+            }
+        ];
+        
+        // 加载推荐视频
+        function loadRecommendedVideos() {
+            videoGrid.innerHTML = '';
+            
+            recommendedVideos.forEach(video => {
+                const videoCard = document.createElement('div');
+                videoCard.classList.add('video-card');
+                videoCard.innerHTML = `
+                    <img src="${video.thumbnail}" alt="${video.title}">
+                    <div class="video-card-title">${video.title}</div>
+                `;
+                
+                videoCard.addEventListener('click', () => {
+                    playVideo(video.id);
+                });
+                
+                videoGrid.appendChild(videoCard);
+            });
+        }
+        
+        // 播放视频
+        function playVideo(videoId) {
+            videoWrapper.style.display = 'block';
+            loadingIndicator.style.display = 'flex';
+            errorMessage.style.display = 'none';
+            videoPlayer.src = `https://player.bilibili.com/player.html?bvid=${videoId}&page=1&high_quality=1&danmaku=0`;
+            
+            // 模拟视频加载
+            setTimeout(() => {
+                loadingIndicator.style.display = 'none';
+            }, 1000);
+        }
+        
+        // 重试加载视频
+        retryButton.addEventListener('click', () => {
+            const currentSrc = videoPlayer.src;
+            videoPlayer.src = '';
+            setTimeout(() => {
+                videoPlayer.src = currentSrc;
+            }, 100);
+        });
+        
+        // 初始化推荐视频
+        loadRecommendedVideos();
+        
+        // 数字打卡功能
+        const checkInButton = document.getElementById('checkInButton');
+        const checkInStatus = document.getElementById('checkInStatus');
+        const recordsList = document.getElementById('recordsList');
+        const toast = document.getElementById('toast');
+        
+        // 检查是否已打卡
+        function hasCheckedInToday() {
+            const today = new Date().toDateString();
+            const lastCheckIn = localStorage.getItem('lastCheckIn');
+            return lastCheckIn === today;
+        }
+        
+        // 显示提示消息
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+        
+        // 添加打卡记录
+        function addCheckInRecord() {
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('zh-CN');
+            const timeStr = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+            const record = document.createElement('div');
+            record.classList.add('record-item');
+            record.textContent = `${dateStr} ${timeStr} - 数字打卡`;
+            
+            recordsList.insertBefore(record, recordsList.firstChild);
+            
+            // 保存到本地存储
+            localStorage.setItem('lastCheckIn', now.toDateString());
+            
+            // 限制记录数量
+            const records = recordsList.querySelectorAll('.record-item');
+            if (records.length > 10) {
+                records[records.length - 1].remove();
+            }
+        }
+        
+        // 打卡按钮点击事件
+        checkInButton.addEventListener('click', () => {
+            if (hasCheckedInToday()) {
+                showToast('您今天已经打卡了，明天再来吧！');
+                return;
+            }
+            
+            checkInStatus.style.display = 'block';
+            addCheckInRecord();
+            showToast('打卡成功！');
+            
+            // 3秒后隐藏打卡状态
+            setTimeout(() => {
+                checkInStatus.style.display = 'none';
+            }, 3000);
+        });
+        
+        // 页面加载时检查是否已打卡
+        if (hasCheckedInToday()) {
+            checkInButton.textContent = '今日已打卡';
+            checkInButton.disabled = true;
+            checkInButton.style.backgroundColor = '#9e9e9e';
+        }
+    </script>
+</body>
+</html>
